@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoFundBiz - AI Investor Matching</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .section-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .content-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .button-container {
+            margin-top: auto;
+            padding-top: 1.5rem;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .investor-card {
+            transition: all 0.3s ease;
+        }
+        
+        .investor-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .results-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .investor-matches-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-counter {
+            transition: all 0.5s ease-in-out;
+            animation: countUp 1s ease-out;
+        }
+        
+        @keyframes countUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* FIX: Ensure match percentage tabs stay on the same row */
+        .investor-card-header {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 1rem;
+        }
+        
+        @media (min-width: 768px) {
+            .investor-card-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: flex-start;
+            }
+        }
+        
+        .investor-info {
+            flex: 1;
+        }
+        
+        .match-percentage {
+            flex-shrink: 0;
+            margin-top: 0.5rem;
+        }
+        
+        @media (min-width: 768px) {
+            .match-percentage {
+                margin-top: 0;
+                margin-left: 1rem;
+            }
+        }
+        
+        /* Mobile-specific styles */
+        @media (max-width: 768px) {
+            .mobile-hidden {
+                display: none;
+            }
+            
+            .mobile-full-width {
+                width: 100%;
+            }
+            
+            .mobile-padding {
+                padding: 1.5rem;
+            }
+            
+            .mobile-text-center {
+                text-align: center;
+            }
+            
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .mobile-space-y-4 > * + * {
+                margin-top: 1rem;
+            }
+            
+            .mobile-move-after-results {
+                order: 1;
+            }
+            
+            /* NEW: Ensure investment trends are visible on mobile */
+            .mobile-show {
+                display: block !important;
+            }
+            
+            /* NEW: Ensure create campaign button stays at bottom */
+            .mobile-button-bottom {
+                order: 999;
+                margin-top: auto;
+            }
+        }
+        
+        /* NEW: Desktop-specific styles for investment trends in placeholder */
+        @media (min-width: 769px) {
+            .desktop-show-in-placeholder {
+                display: block !important;
+            }
+            
+            .desktop-hide-in-placeholder {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="min-h-screen py-8 px-4">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4" style="color: #0d3862";>
+                    <i></i> Welcome Mzansi Changemaker!
+                </h1>
+                <p class="text-lg md:text-xl text-gray-600 mb-2">
+                    Create Your Campaign & Get AI-Powered Investor Matching Results
+                </p>
+               
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Campaign Details Section -->
+                <div class="bg-white rounded-2xl shadow-xl section-container card-hover">
+                    <div class="content-container p-6 md:p-8">
+                        <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6">
+                            Campaign Details
+                        </h2>
+                        
+                        <form id="campaignForm" class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Campaign Title *
+                                </label>
+                                <input
+                                    type="text"
+                                    id="title"
+                                    name="title"
+                                    required
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                                    placeholder="e.g., AI Healthcare Platform"
+                                />
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Description *
+                                </label>
+                                <textarea
+                                    id="description"
+                                    name="description"
+                                    required
+                                    rows="4"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                                    placeholder="Describe your business, product, or service in detail..."
+                                ></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Category *
+                                </label>
+                                <select
+                                    id="category"
+                                    name="category"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                                >
+                                    <option value="technology">Technology</option>
+                                    <option value="sustainability">Sustainability</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="retail">Retail</option>
+                                    <option value="education">Education</option>
+                                    <option value="agriculture">Agriculture</option>
+                                    <option value="manufacturing">Manufacturing</option>
+                                    <option value="tourism">Tourism</option>
+                                    <option value="realestate">Real Estate</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    Funding Goal (R) *
+                                </label>
+                                <input
+                                    type="number"
+                                    id="funding_goal"
+                                    name="funding_goal"
+                                    value="100000"
+                                    required
+                                    min="0"
+                                    step="1000"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
+                                />
+                            </div>
+                            
+                            <div class="button-container">
+                                <button
+                                    type="submit"
+                                    id="submitBtn"
+                                    class="w-full gradient-bg text-white py-4 px-6 rounded-xl font-bold text-lg hover:opacity-90 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-200 shadow-lg"
+                                >
+                                    <i class="fas fa-rocket mr-2"></i> Find AI-Powered Investors
+                                </button>
+                                
+                                <!-- Investment Trends Graph - Initially Hidden -->
+                                <div id="investmentTrendsContainer" class="mt-8 mobile-hidden hidden">
+                                    <div class="bg-white rounded-xl shadow-md p-4 h-full">
+                                        <h3 class="text-lg font-bold text-gray-800 mb-4">Investment Trends</h3>
+                                        <div class="h-64">
+                                            <canvas id="investmentChart"></canvas>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-2 text-center">Monthly investment trends in South African startups</p>
+                                        
+                                        <!-- Statistics Counters - Initially Hidden -->
+                                        <div id="statCountersContainer" class="mt-6 hidden">
+                                            <h3 class="text-lg font-bold text-gray-800 mb-4">Campaign Statistics</h3>
+                                            <div class="grid grid-cols-1 gap-4">
+                                                <div class="stat-counter bg-blue-50 border border-blue-200 rounded-xl p-4">
+                                                    <div class="flex justify-between items-center">
+                                                        <div>
+                                                            <p class="text-sm text-blue-700 font-medium">Investor Match Score</p>
+                                                            <p class="text-2xl font-bold text-blue-800" id="avgMatchScore">0%</p>
+                                                        </div>
+                                                        <div class="text-blue-500 text-2xl">
+                                                            <i class="fas fa-percentage"></i>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="stat-counter bg-green-50 border border-green-200 rounded-xl p-4">
+                                                    <div class="flex justify-between items-center">
+                                                        <div>
+                                                            <p class="text-sm text-green-700 font-medium">Potential Funding Range</p>
+                                                            <p class="text-2xl font-bold text-green-800" id="fundingRange">R0 - R0</p>
+                                                        </div>
+                                                        <div class="text-green-500 text-2xl">
+                                                            <i class="fas fa-hand-holding-usd"></i>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="stat-counter bg-purple-50 border border-purple-200 rounded-xl p-4">
+                                                    <div class="flex justify-between items-center">
+                                                        <div>
+                                                            <p class="text-sm text-purple-700 font-medium">Investor Interest</p>
+                                                            <p class="text-2xl font-bold text-purple-800" id="investorInterest">0/10</p>
+                                                        </div>
+                                                        <div class="text-purple-500 text-2xl">
+                                                            <i class="fas fa-chart-line"></i>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div id="errorMessage" class="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 hidden">
+                            <strong>Error:</strong> <span id="errorText"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Results Section -->
+                <div class="results-wrapper">
+                    <div id="resultsContainer" class="hidden fade-in h-full">
+                        <!-- Risk Assessment -->
+                        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6 card-hover">
+                            <h2 class="text-xl md:text-2xl font-bold text-gray-800 mb-4">
+                                Risk Assessment
+                            </h2>
+                            <div id="riskLevel" class="inline-flex items-center px-6 py-3 rounded-full font-bold text-lg">
+                                Risk Level: Loading...
+                            </div>
+                            <p id="riskMessage" class="mt-3 text-gray-600"></p>
+                        </div>
+
+                        <!-- Investor Matches Container -->
+                        <div class="bg-white rounded-2xl shadow-xl investor-matches-container card-hover">
+                            <div class="p-6 flex flex-col h-full">
+                                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6">
+                                    Top Investor Matches
+                                </h2>
+                                <div id="investorMatches" class="space-y-6 flex-grow">
+                                    <!-- Investor matches will be inserted here -->
+                                </div>
+                                
+                                <!-- Mobile-only containers for investment trends and statistics -->
+                                <div id="mobileInvestmentTrendsContainer" class="mobile-move-after-results mobile-button-bottom hidden">
+                                    <!-- This will be populated with the investment trends and statistics on mobile -->
+                                </div>
+                                
+                                <!-- Create Campaign Button - Now properly positioned at the bottom -->
+                                <div class="button-container mt-6 pt-6 border-t border-gray-200 mobile-button-bottom">
+                                    <a 
+                                        id="createCampaignBtn"
+                                        href="https://gofundbiz.com/create_campaign/application/"
+                                        class="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-4 px-6 rounded-xl text-center block transition duration-200 shadow-lg hover:shadow-xl"
+                                    >
+                                        <i class="fas fa-rocket mr-2"></i> Create Your Campaign Now
+                                    </a>
+                                    <p class="text-center text-gray-600 mt-3 text-sm">
+                                        Ready to launch? Start your funding campaign with our matched investors!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="placeholderContainer" class="bg-white rounded-2xl shadow-xl section-container card-hover h-full">
+                        <div class="content-container p-8 md:p-12 flex flex-col items-center justify-center">
+                            <div class="text-center mb-6">
+                                <div class="text-5xl md:text-6xl mb-4 md:mb-6"><i ></i></div>
+                                <h3 class="text-xl md:text-2xl font-bold text-gray-800 mb-4" style="text-align: left;">
+                                    Find Your Perfect Investors
+                                </h3>
+                                <p class="text-gray-600 md:text-lg" style="text-align: left;">
+                                    Enter your campaign details to get AI-powered investor recommendations based on interests, funding range and compatibility.
+                                </p>
+                                <div class="mt-6 grid grid-cols-3 gap-4 text-sm text-gray-500">
+                                    <div><i class="fas fa-robot mr-1"></i> AI Matching</div>
+                                    <div><i class="fas fa-crosshairs mr-1"></i> Smart Scoring</div>
+                                    <div><i class="fas fa-exclamation-triangle mr-1"></i> Risk Detection</div>
+                                </div>
+                            </div>
+                            
+                            <!-- NEW: Investment Trends Graph in Placeholder Container - Now visible on mobile too -->
+                            <div id="placeholderInvestmentTrends" class="w-full mt-6">
+                                <div class="bg-white rounded-xl shadow-md p-4">
+                                    <h3 class="text-lg font-bold text-gray-800 mb-4">Investment Trends</h3>
+                                    <div class="h-64">
+                                        <canvas id="placeholderChart"></canvas>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-2 text-center">Monthly investment trends in South African startups</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-12 text-center text-gray-500">
+                <p class="text-sm md:text-base">Gofundbiz.com An AI-Enhanced Community Powered Funding Platform. All Rights Reserved.</p>
+                <p class="text-xs md:text-sm mt-2">This is an assessment test demo of Gofundbiz.com developed by Thabo Mcfaith Mbambala</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced investor database with more diverse investors
+    const investorDatabase = [
+        {
+            id: 1,
+            name: "TechGrowth Ventures",
+            interests: ["AI", "Machine Learning", "SaaS", "Fintech", "Software", "Automation", "Analytics"],
+            investment_range: { min: 50000, max: 500000 },
+            past_investments: ["DataBot AI", "CloudSecure", "PayFlow", "AutomatePro"],
+            risk_tolerance: "medium",
+            preferred_categories: ["technology", "finance", "education"],
+            description: "Focuses on early-stage technology companies with scalable business models"
+        },
+        {
+            id: 2,
+            name: "GreenFuture Capital",
+            interests: ["Sustainability", "Clean Energy", "Recycling", "Organic", "Renewable", "Eco-friendly", "Carbon Reduction"],
+            investment_range: { min: 100000, max: 1000000 },
+            past_investments: ["SolarGrid", "EcoPack", "PureWater", "GreenBuild"],
+            risk_tolerance: "low",
+            preferred_categories: ["sustainability", "manufacturing", "agriculture"],
+            description: "Invests in environmentally sustainable businesses with positive impact"
+        },
+        {
+            id: 3,
+            name: "HealthInnovate Partners",
+            interests: ["Healthcare", "Biotech", "Telemedicine", "Wellness", "Medical Devices", "Digital Health", "Pharmaceuticals"],
+            investment_range: { min: 200000, max: 2000000 },
+            past_investments: ["MediScan AI", "HealthTrack", "VirtualClinic", "BioCure"],
+            risk_tolerance: "medium",
+            preferred_categories: ["healthcare", "technology"],
+            description: "Specializes in healthcare innovation and medical technology"
+        },
+        {
+            id: 4,
+            name: "EduTech Investors",
+            interests: ["EdTech", "Online Learning", "Skills Development", "Gamification", "E-learning", "Training", "Educational Content"],
+            investment_range: { min: 50000, max: 300000 },
+            past_investments: ["LearnSmart", "CodeCamp", "SkillUp", "MathWizard"],
+            risk_tolerance: "high",
+            preferred_categories: ["education", "technology"],
+            description: "Focuses on educational technology and digital learning platforms"
+        },
+        {
+            id: 5,
+            name: "Retail Ventures",
+            interests: ["E-commerce", "Marketplaces", "Consumer Products", "Logistics", "Retail Tech", "Brands", "Supply Chain"],
+            investment_range: { min: 100000, max: 800000 },
+            past_investments: ["ShopEasy", "QuickDeliver", "StyleBox", "LocalMarket"],
+            risk_tolerance: "medium",
+            preferred_categories: ["retail", "technology"],
+            description: "Invests in innovative retail and e-commerce businesses"
+        },
+        {
+            id: 6,
+            name: "FinTech Angels",
+            interests: ["Blockchain", "Digital Payments", "Personal Finance", "InsurTech", "Banking", "Investment", "Cryptocurrency"],
+            investment_range: { min: 50000, max: 400000 },
+            past_investments: ["CryptoPay", "BudgetBuddy", "InsureTech", "WealthApp"],
+            risk_tolerance: "high",
+            preferred_categories: ["finance", "technology"],
+            description: "Focuses on financial technology and innovative banking solutions"
+        },
+        {
+            id: 7,
+            name: "AgriTech Growth Fund",
+            interests: ["Agriculture", "Farming", "Food Tech", "Supply Chain", "Sustainability", "Organic", "Hydroponics"],
+            investment_range: { min: 150000, max: 1200000 },
+            past_investments: ["FarmTech", "CropSense", "AgriSupply", "OrganicHarvest"],
+            risk_tolerance: "medium",
+            preferred_categories: ["agriculture", "sustainability"],
+            description: "Invests in agricultural technology and sustainable farming solutions"
+        },
+        {
+            id: 8,
+            name: "Manufacturing Partners",
+            interests: ["Manufacturing", "Automation", "Industrial", "Supply Chain", "3D Printing", "Robotics", "Engineering"],
+            investment_range: { min: 200000, max: 1500000 },
+            past_investments: ["AutoBuild", "SmartFactory", "PrecisionParts", "TechManufacture"],
+            risk_tolerance: "medium",
+            preferred_categories: ["manufacturing", "technology"],
+            description: "Focuses on advanced manufacturing and industrial automation"
+        },
+        {
+            id: 9,
+            name: "Tourism & Hospitality Group",
+            interests: ["Tourism", "Hospitality", "Travel Tech", "Experiences", "Accommodation", "Eco-tourism", "Adventure"],
+            investment_range: { min: 100000, max: 900000 },
+            past_investments: ["TravelEasy", "StayLocal", "ExperienceSA", "EcoLodge"],
+            risk_tolerance: "medium",
+            preferred_categories: ["tourism"],
+            description: "Invests in tourism, hospitality and travel technology businesses"
+        },
+        {
+            id: 10,
+            name: "Real Estate Innovators",
+            interests: ["Real Estate", "Property Tech", "Construction", "Smart Homes", "Sustainable Building", "Affordable Housing"],
+            investment_range: { min: 300000, max: 2000000 },
+            past_investments: ["BuildSmart", "PropertyMatch", "EcoHomes", "UrbanLiving"],
+            risk_tolerance: "low",
+            preferred_categories: ["realestate"],
+            description: "Focuses on real estate technology and innovative property solutions"
+        }
+    ];
+
+    // Keywords for risk assessment - Crypto is now high risk
+    const highRiskKeywords = [
+        "crypto", "cryptocurrency", "bitcoin", "ethereum", "blockchain", "nft", "defi",
+        "guaranteed", "risk-free", "no risk", "immediate", "overnight", 
+        "get rich quick", "double your money", "revolutionary", "secret", 
+        "exclusive", "limited time", "once in a lifetime", "miracle"
+    ];
+
+    const mediumRiskKeywords = [
+        "high returns", "high yield", "proven", "expert", "insider", 
+        "elite", "premium", "luxury", "exclusive", "limited"
+    ];
+
+    // Prohibited content keywords
+    const prohibitedKeywords = [
+        "sex", "porn", "pornography", "xxx", "adult", "nude", "nudity",
+        "gambling", "casino", "betting", "poker", "slots", "lottery",
+        "illegal", "scam", "fraud", "pyramid", "ponzi", "drugs", "weapons"
+    ];
+
+    // Industry-specific keywords for better matching
+    const industryKeywords = {
+        technology: ["software", "app", "platform", "digital", "tech", "ai", "machine learning", "automation"],
+        sustainability: ["green", "eco", "environment", "sustainable", "renewable", "clean", "carbon"],
+        healthcare: ["health", "medical", "wellness", "treatment", "therapy", "patient", "clinic"],
+        finance: ["financial", "banking", "payment", "money", "investment", "wealth", "budget"],
+        retail: ["shop", "store", "product", "consumer", "e-commerce", "marketplace", "brand"],
+        education: ["learn", "education", "school", "course", "training", "skill", "student"],
+        agriculture: ["farm", "crop", "agriculture", "food", "harvest", "organic", "sustainable"],
+        manufacturing: ["manufacture", "factory", "production", "assembly", "industrial", "supply chain"],
+        tourism: ["travel", "tour", "hotel", "accommodation", "vacation", "experience", "destination"],
+        realestate: ["property", "real estate", "house", "building", "construction", "rent", "buy"]
+    };
+
+    // DOM elements
+    const campaignForm = document.getElementById('campaignForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorMessage = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorText');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const placeholderContainer = document.getElementById('placeholderContainer');
+    const riskLevel = document.getElementById('riskLevel');
+    const riskMessage = document.getElementById('riskMessage');
+    const investorMatches = document.getElementById('investorMatches');
+    const createCampaignBtn = document.getElementById('createCampaignBtn');
+    const investmentTrendsContainer = document.getElementById('investmentTrendsContainer');
+    const statCountersContainer = document.getElementById('statCountersContainer');
+    const avgMatchScore = document.getElementById('avgMatchScore');
+    const fundingRange = document.getElementById('fundingRange');
+    const investorInterest = document.getElementById('investorInterest');
+    const mobileInvestmentTrendsContainer = document.getElementById('mobileInvestmentTrendsContainer');
+    const placeholderInvestmentTrends = document.getElementById('placeholderInvestmentTrends');
+
+    // Initialize investment trends chart
+    function initInvestmentChart() {
+        const ctx = document.getElementById('investmentChart').getContext('2d');
+        
+        // Generate sample data for investment trends
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const techInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 50) + 50);
+        const sustainabilityInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 40) + 30);
+        const healthcareInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 45) + 35);
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Tech Investments',
+                        data: techInvestments,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Sustainability',
+                        data: sustainabilityInvestments,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Healthcare',
+                        data: healthcareInvestments,
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Investment Activity Index'
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'nearest'
+                }
+            }
+        });
+        
+        // Update chart data every 5 seconds to simulate live data
+        setInterval(() => {
+            // Add small random fluctuations to simulate live data
+            chart.data.datasets.forEach(dataset => {
+                dataset.data = dataset.data.map(value => {
+                    const change = (Math.random() * 10) - 5; // Random change between -5 and +5
+                    return Math.max(10, value + change); // Ensure values don't go below 10
+                });
+            });
+            chart.update('none');
+        }, 5000);
+        
+        return chart;
+    }
+
+    // Initialize placeholder investment trends chart
+    function initPlaceholderChart() {
+        const ctx = document.getElementById('placeholderChart').getContext('2d');
+        
+        // Generate sample data for investment trends
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const techInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 50) + 50);
+        const sustainabilityInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 40) + 30);
+        const healthcareInvestments = Array.from({length: 12}, () => Math.floor(Math.random() * 45) + 35);
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Tech Investments',
+                        data: techInvestments,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Sustainability',
+                        data: sustainabilityInvestments,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Healthcare',
+                        data: healthcareInvestments,
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Investment Activity Index'
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'nearest'
+                }
+            }
+        });
+        
+        // Update chart data every 5 seconds to simulate live data
+        setInterval(() => {
+            // Add small random fluctuations to simulate live data
+            chart.data.datasets.forEach(dataset => {
+                dataset.data = dataset.data.map(value => {
+                    const change = (Math.random() * 10) - 5; // Random change between -5 and +5
+                    return Math.max(10, value + change); // Ensure values don't go below 10
+                });
+            });
+            chart.update('none');
+        }, 5000);
+        
+        return chart;
+    }
+
+    // Update statistics counters with random values
+    function updateStatisticsCounters(results) {
+        // Generate random values instead of calculating from results
+        const randomAvgScore = Math.floor(Math.random() * 40) + 60; // 60-100%
+        
+        // Generate random funding range
+        const fundingGoal = parseInt(document.getElementById('funding_goal').value);
+        const minFunding = Math.floor(fundingGoal * (0.5 + Math.random() * 0.5)); // 50-100% of goal
+        const maxFunding = Math.floor(fundingGoal * (1 + Math.random() * 2)); // 100-300% of goal
+        
+        // Generate random investor interest
+        const matchedInvestors = results.length;
+        const totalInvestors = investorDatabase.length;
+        const randomInterest = Math.min(totalInvestors, Math.floor(Math.random() * 5) + matchedInvestors); // At least matched count, up to +4
+        
+        // Animate the counters with random values
+        animateCounter(avgMatchScore, 0, randomAvgScore, 0, '%', 1500);
+        animateCounter(fundingRange, 0, minFunding, maxFunding, 'R', 1500);
+        animateCounter(investorInterest, 0, randomInterest, totalInvestors, '/', 1500);
+        
+        // Show the statistics container
+        statCountersContainer.classList.remove('hidden');
+    }
+
+    // Animate counter values
+    function animateCounter(element, start, value1, value2, suffix, duration) {
+        const startTime = performance.now();
+        const endTime = startTime + duration;
+        
+        function updateCounter(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            // Easing function for smooth animation
+            const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+            
+            if (suffix === '%') {
+                // For percentage counter
+                const currentValue = Math.round(start + (value1 - start) * easeOutQuart);
+                element.textContent = `${currentValue}${suffix}`;
+            } else if (suffix === 'R') {
+                // For funding range counter
+                const currentMin = Math.round(start + (value1 - start) * easeOutQuart);
+                const currentMax = Math.round(start + (value2 - start) * easeOutQuart);
+                element.textContent = `${suffix}${currentMin.toLocaleString()} - ${suffix}${currentMax.toLocaleString()}`;
+            } else if (suffix === '/') {
+                // For investor interest counter
+                const currentValue1 = Math.round(start + (value1 - start) * easeOutQuart);
+                const currentValue2 = Math.round(start + (value2 - start) * easeOutQuart);
+                element.textContent = `${currentValue1}${suffix}${currentValue2}`;
+            }
+            
+            if (progress < 1) {
+                requestAnimationFrame(updateCounter);
+            }
+        }
+        
+        requestAnimationFrame(updateCounter);
+    }
+
+    // Content validation function
+    function validateContent(campaign) {
+        const description = campaign.description.toLowerCase();
+        const title = campaign.title.toLowerCase();
+        
+        // Check for prohibited content
+        const prohibitedFound = prohibitedKeywords.filter(keyword => 
+            description.includes(keyword.toLowerCase()) || title.includes(keyword.toLowerCase())
+        );
+        
+        if (prohibitedFound.length > 0) {
+            return {
+                valid: false,
+                reason: `Content contains prohibited keywords: ${prohibitedFound.join(', ')}. Please remove these terms and try again.`
+            };
+        }
+        
+        return { valid: true };
+    }
+
+    // Helper function to get related categories
+    function getRelatedCategories(category) {
+        const relatedMap = {
+            technology: ["finance", "education", "healthcare", "manufacturing"],
+            sustainability: ["agriculture", "manufacturing", "realestate"],
+            healthcare: ["technology"],
+            finance: ["technology"],
+            retail: ["technology"],
+            education: ["technology"],
+            agriculture: ["sustainability", "manufacturing"],
+            manufacturing: ["technology", "sustainability", "agriculture"],
+            tourism: ["realestate"],
+            realestate: ["tourism", "sustainability"]
+        };
+        
+        return relatedMap[category] || [];
+    }
+
+    // Generate meaningful match reason
+    function generateMatchReason(investor, campaign, interestMatches) {
+        if (investor.preferred_categories.includes(campaign.category)) {
+            return `Specializes in ${campaign.category} investments with relevant expertise`;
+        } else if (interestMatches > 2) {
+            return `Highly interested in ${interestMatches} aspects of your business`;
+        } else {
+            const related = getRelatedCategories(campaign.category);
+            const commonInterests = related.filter(cat => 
+                investor.preferred_categories.includes(cat)
+            );
+            
+            if (commonInterests.length > 0) {
+                return `Invests in related sectors: ${commonInterests.join(', ')}`;
+            } else {
+                return `Open to innovative ${campaign.category} opportunities`;
+            }
+        }
+    }
+
+    // Enhanced AI simulation function with better matching
+    function simulateAIRecommendations(campaign) {
+        return new Promise((resolve) => {
+            // Show loading state
+            submitBtn.innerHTML = '<div class="loading-spinner"></div> Finding Investors...';
+            submitBtn.disabled = true;
+            
+            setTimeout(() => {
+                // First validate content
+                const validation = validateContent(campaign);
+                if (!validation.valid) {
+                    resolve({
+                        error: true,
+                        message: validation.reason
+                    });
+                    return;
+                }
+                
+                // Calculate fraud risk
+                let fraudRisk = "low";
+                const description = campaign.description.toLowerCase();
+                
+                const highRiskCount = highRiskKeywords.filter(keyword => 
+                    description.includes(keyword.toLowerCase())
+                ).length;
+                
+                const mediumRiskCount = mediumRiskKeywords.filter(keyword => 
+                    description.includes(keyword.toLowerCase())
+                ).length;
+                
+                if (highRiskCount >= 1) { // Now crypto terms trigger high risk immediately
+                    fraudRisk = "high";
+                } else if (mediumRiskCount >= 3) {
+                    fraudRisk = "medium";
+                }
+                
+                // Calculate investor matches with enhanced algorithm
+                const matches = investorDatabase.map(investor => {
+                    let score = 0;
+                    
+                    // 1. Category match (30 points max)
+                    if (investor.preferred_categories.includes(campaign.category)) {
+                        score += 30;
+                    } else {
+                        // Partial category match based on related industries
+                        const relatedCategories = getRelatedCategories(campaign.category);
+                        if (relatedCategories.some(cat => investor.preferred_categories.includes(cat))) {
+                            score += 15;
+                        }
+                    }
+                    
+                    // 2. Funding range compatibility (25 points max)
+                    const fundingRatio = Math.min(campaign.funding_goal / investor.investment_range.max, 1);
+                    score += 25 * fundingRatio;
+                    
+                    // 3. Keyword matches in description (35 points max)
+                    const campaignWords = campaign.description.toLowerCase().split(/\s+/);
+                    const titleWords = campaign.title.toLowerCase().split(/\s+/);
+                    const allWords = [...campaignWords, ...titleWords];
+                    
+                    // Check for industry-specific keywords
+                    const industryKey = campaign.category;
+                    if (industryKeywords[industryKey]) {
+                        const industryMatches = industryKeywords[industryKey].filter(keyword => 
+                            allWords.some(word => 
+                                word.includes(keyword.toLowerCase()) || 
+                                keyword.toLowerCase().includes(word)
+                            )
+                        ).length;
+                        score += Math.min(industryMatches * 5, 15);
+                    }
+                    
+                    // Check for investor interest matches
+                    const interestMatches = investor.interests.filter(interest => 
+                        allWords.some(word => 
+                            interest.toLowerCase().includes(word) || 
+                            word.includes(interest.toLowerCase())
+                        )
+                    ).length;
+                    
+                    score += Math.min(interestMatches * 4, 20);
+                    
+                    // 4. Risk tolerance adjustment
+                    if (fraudRisk === "high" && investor.risk_tolerance === "low") {
+                        score *= 0.7;
+                    } else if (fraudRisk === "medium" && investor.risk_tolerance === "low") {
+                        score *= 0.9;
+                    } else if (fraudRisk === "low" && investor.risk_tolerance === "high") {
+                        score *= 1.1; // Bonus for low-risk campaigns with high-risk investors
+                    }
+                    
+                    // Generate reason for match
+                    let reason = generateMatchReason(investor, campaign, interestMatches);
+                    
+                    return {
+                        investor: investor,
+                        match_score: Math.min(Math.round(score), 100),
+                        reason: reason
+                    };
+                });
+                
+                // Sort by match score and take top 3 only
+                const topMatches = matches
+                    .filter(match => match.match_score >= 30) // Only show matches with at least 30% score
+                    .sort((a, b) => b.match_score - a.match_score)
+                    .slice(0, 3); // Changed from 4 to 3
+                
+                // Add fraud risk to all results
+                const resultsWithRisk = topMatches.map(match => ({
+                    ...match,
+                    fraud_risk: fraudRisk
+                }));
+                
+                resolve(resultsWithRisk);
+            }, 1500); // Simulate processing time
+        });
+    }
+
+    // Get risk color class
+    function getRiskColor(risk) {
+        switch(risk) {
+            case 'high': return 'bg-red-500 text-white';
+            case 'medium': return 'bg-yellow-500 text-black';
+            case 'low': return 'bg-green-500 text-white';
+            default: return 'bg-gray-500 text-white';
+        }
+    }
+
+    // Display results
+    function displayResults(results) {
+        // Show results container, hide placeholder
+        resultsContainer.classList.remove('hidden');
+        placeholderContainer.classList.add('hidden');
+        
+        // Hide the create campaign button by default
+        createCampaignBtn.parentElement.classList.add('hidden');
+        
+        // Hide investment trends initially
+        investmentTrendsContainer.classList.add('hidden');
+        
+        // Hide statistics counters initially
+        statCountersContainer.classList.add('hidden');
+        
+        // Clear mobile container
+        mobileInvestmentTrendsContainer.innerHTML = '';
+        mobileInvestmentTrendsContainer.classList.add('hidden');
+        
+        // Check if results contain error
+        if (results.error) {
+            riskLevel.textContent = `Content Not Allowed`;
+            riskLevel.className = `inline-flex items-center px-6 py-3 rounded-full font-bold text-lg bg-red-500 text-white`;
+            riskMessage.textContent = results.message;
+            
+            investorMatches.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="text-5xl mb-4 text-red-500"><i class="fas fa-ban"></i></div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Content Policy Violation</h3>
+                    <p class="text-gray-600">${results.message}</p>
+                    <p class="text-gray-500 mt-4">Please revise your campaign description and try again.</p>
+                </div>
+            `;
+            
+            // Keep the create campaign button hidden for prohibited content
+            return;
+        }
+        
+        // Update risk assessment
+        const risk = results[0].fraud_risk;
+        riskLevel.textContent = `Risk Level: ${risk.toUpperCase()}`;
+        riskLevel.className = `inline-flex items-center px-6 py-3 rounded-full font-bold text-lg ${getRiskColor(risk)}`;
+        
+        if (risk !== 'low') {
+            riskMessage.textContent = risk === 'high' 
+                ? '⚠️ High risk detected. Consider reviewing your campaign description for suspicious keywords.'
+                : '⚠️ Moderate risk level detected. Some investors may be cautious.';
+        } else {
+            riskMessage.textContent = '✅ Low risk level. Your campaign appears legitimate to investors.';
+        }
+        
+        // Display investor matches
+        investorMatches.innerHTML = '';
+        
+        if (results.length === 0) {
+            investorMatches.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="text-5xl mb-4 text-yellow-500"><i class="fas fa-search"></i></div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">No Strong Matches Found</h3>
+                    <p class="text-gray-600">Try adjusting your campaign description or funding goal to find better matches.</p>
+                </div>
+            `;
+            
+            // Show create campaign button even for no matches (but not for prohibited content)
+            createCampaignBtn.parentElement.classList.remove('hidden');
+            return;
+        }
+        
+        results.forEach(result => {
+            const investor = result.investor;
+            const matchElement = document.createElement('div');
+            matchElement.className = 'investor-card border-2 border-gray-200 rounded-xl p-6 hover:border-blue-300 hover:shadow-md transition duration-200';
+            matchElement.innerHTML = `
+                <!-- FIX: Using the new structure for investor card header -->
+                <div class="investor-card-header">
+                    <div class="investor-info">
+                        <h3 class="text-xl font-bold text-gray-900 mb-1">
+                            ${investor.name}
+                        </h3>
+                        <p class="text-gray-600 text-sm mb-2">${investor.description}</p>
+                        <div class="flex flex-wrap gap-2 mb-2">
+                            ${investor.interests.slice(0, 4).map(interest => 
+                                `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">${interest}</span>`
+                            ).join('')}
+                            ${investor.interests.length > 4 ? 
+                                `<span class="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-medium">+${investor.interests.length - 4} more</span>` : 
+                                ''
+                            }
+                        </div>
+                    </div>
+                    <div class="match-percentage">
+                        <div class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-full font-bold text-lg mobile-full-width md:w-auto mobile-text-center">
+                            ${result.match_score}% Match
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-gray-600 mb-2">
+                        <strong>Investment Range:</strong> R${investor.investment_range.min.toLocaleString()} - R${investor.investment_range.max.toLocaleString()}
+                    </p>
+                    <p class="text-gray-600">
+                        <strong>Past Investments:</strong> ${investor.past_investments.join(', ')}
+                    </p>
+                </div>
+                
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <p class="text-green-800 font-semibold">
+                        💡 ${result.reason}
+                    </p>
+                </div>
+            `;
+            investorMatches.appendChild(matchElement);
+        });
+        
+        // Show create campaign button for valid results with matches
+        createCampaignBtn.parentElement.classList.remove('hidden');
+        
+        // Show investment trends for valid results on DESKTOP ONLY
+        if (window.innerWidth > 768) {
+            investmentTrendsContainer.classList.remove('hidden');
+            initInvestmentChart();
+        } else {
+            // On mobile, hide investment trends but show statistics
+            investmentTrendsContainer.classList.add('hidden');
+        }
+        
+        // Update and show statistics counters on BOTH desktop and mobile
+        updateStatisticsCounters(results);
+        statCountersContainer.classList.remove('hidden');
+        
+        // For mobile, move statistics after investor results
+        if (window.innerWidth <= 768) {
+            // Clone the statistics container for mobile
+            const statsClone = statCountersContainer.cloneNode(true);
+            statsClone.classList.remove('hidden');
+            statsClone.classList.add('mobile-show');
+            
+            // Add to mobile container
+            mobileInvestmentTrendsContainer.innerHTML = '';
+            mobileInvestmentTrendsContainer.appendChild(statsClone);
+            mobileInvestmentTrendsContainer.classList.remove('hidden');
+            mobileInvestmentTrendsContainer.classList.add('mobile-show');
+            
+            // Hide the original statistics container on mobile
+            statCountersContainer.classList.add('mobile-hidden');
+            
+            // Ensure the create campaign button is at the bottom
+            createCampaignBtn.parentElement.classList.add('mobile-button-bottom');
+        }
+    }
+
+    // Show error message
+    function showError(message) {
+        errorText.textContent = message;
+        errorMessage.classList.remove('hidden');
+    }
+
+    // Handle window resize to adjust layout
+    window.addEventListener('resize', function() {
+        // If results are currently displayed, adjust layout
+        if (!resultsContainer.classList.contains('hidden')) {
+            if (window.innerWidth > 768) {
+                // Desktop layout - show investment trends and statistics in original position
+                investmentTrendsContainer.classList.remove('hidden');
+                statCountersContainer.classList.remove('mobile-hidden');
+                statCountersContainer.classList.remove('hidden');
+                mobileInvestmentTrendsContainer.classList.add('hidden');
+                createCampaignBtn.parentElement.classList.remove('mobile-button-bottom');
+            } else {
+                // Mobile layout - hide investment trends but show statistics in mobile container
+                investmentTrendsContainer.classList.add('hidden');
+                statCountersContainer.classList.add('mobile-hidden');
+                
+                // Update mobile container with statistics
+                const statsClone = statCountersContainer.cloneNode(true);
+                statsClone.classList.remove('hidden');
+                statsClone.classList.add('mobile-show');
+                
+                mobileInvestmentTrendsContainer.innerHTML = '';
+                mobileInvestmentTrendsContainer.appendChild(statsClone);
+                mobileInvestmentTrendsContainer.classList.remove('hidden');
+                mobileInvestmentTrendsContainer.classList.add('mobile-show');
+                
+                createCampaignBtn.parentElement.classList.add('mobile-button-bottom');
+            }
+        }
+    });
+
+    // NEW: Show placeholder investment trends on desktop and mobile
+    function handlePlaceholderInvestmentTrends() {
+        // Always show the investment trends in the placeholder container
+        placeholderInvestmentTrends.classList.remove('hidden');
+        initPlaceholderChart();
+    }
+
+    // Form submission handler
+    campaignForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Hide any previous error
+        errorMessage.classList.add('hidden');
+        
+        // Get form data
+        const campaign = {
+            title: document.getElementById('title').value,
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            funding_goal: parseInt(document.getElementById('funding_goal').value)
+        };
+        
+        // Validate form
+        if (!campaign.title || !campaign.description) {
+            showError('Please fill in all required fields');
+            return;
+        }
+        
+        try {
+            const results = await simulateAIRecommendations(campaign);
+            displayResults(results);
+        } catch (error) {
+            showError('Error processing your request. Please try again.');
+            console.error('Error:', error);
+        } finally {
+            // Reset button
+            submitBtn.innerHTML = '<i class="fas fa-rocket mr-2"></i> Find AI-Powered Investors';
+            submitBtn.disabled = false;
+        }
+    });
+
+    // Initialize placeholder investment trends on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        handlePlaceholderInvestmentTrends();
+    });
+
+    // Update placeholder investment trends on window resize
+    window.addEventListener('resize', function() {
+        handlePlaceholderInvestmentTrends();
+    });
+    </script>
+</body>
+</html>
